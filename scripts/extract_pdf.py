@@ -6,12 +6,12 @@ from io import BytesIO
 import pymupdf as fitz
 from PIL import Image
 
-Q_RE=re.compile(r"(?m)^\\s*Q(?P<n>\\d+)\\.\\s+")
+Q_RE=re.compile(r"(?m)^\s*Q(?P<n>\d+)\.\s+")
 def clean(s):
-    s=re.sub(r"(?m)^\\s*Licensed to:.*$","",s)
-    s=re.sub(r"(?m)^\\s*AI-103: Azure AI Apps and Agents Developer Associate - Practice Questions and Answers\\s*$","",s)
-    s=re.sub(r"\\n{3,}","\\n\\n",s)
-    return "\\n".join(x.rstrip() for x in s.splitlines()).strip()
+    s=re.sub(r"(?m)^\s*Licensed to:.*$","",s)
+    s=re.sub(r"(?m)^\s*AI-103: Azure AI Apps and Agents Developer Associate - Practice Questions and Answers\s*$","",s)
+    s=re.sub(r"\n{3,}","\n\n",s)
+    return "\n".join(x.rstrip() for x in s.splitlines()).strip()
 
 def classify(q,opts):
     t=q.lower()
@@ -31,10 +31,10 @@ def render_visuals(doc,questions,out):
         for pn in range(src["page_start"],src["page_end"]+1):
             page=doc[pn-1]; blocks=page.get_text("blocks"); y0=55
             if pn==src["page_start"]:
-                starts=[b for b in blocks if re.search(rf"\\bQ\\s*{n}\\s*\\.",b[4],re.I)]
+                starts=[b for b in blocks if re.search(rf"\bQ\s*{n}\s*\.",b[4],re.I)]
                 if not starts: continue
                 y0=max(0,min(b[1] for b in starts)-3)
-            answers=[b for b in blocks if b[1]>=y0 and re.search(r"^\\s*Answer\\s*:",b[4],re.I)]
+            answers=[b for b in blocks if b[1]>=y0 and re.search(r"^\s*Answer\s*:",b[4],re.I)]
             y1=min((b[1] for b in answers),default=page.rect.height-28)-5
             if y1<=y0+20: continue
             pix=page.get_pixmap(matrix=fitz.Matrix(1.65,1.65),clip=fitz.Rect(24,y0,page.rect.width-24,y1),alpha=False)
@@ -52,7 +52,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=True); doc=fitz.open(a.pdf)
     pages=[x.get_text("text",sort=True) for x in doc]; starts=[]; z=0
     for t in pages: starts.append(z); z+=len(t)+3
-    full="\\n\\f\\n".join(pages); found={}
+    full="\n\f\n".join(pages); found={}
     for m in Q_RE.finditer(full):
         n=int(m.group("n"))
         if 1<=n<=226 and n not in found: found[n]=m
@@ -61,16 +61,16 @@ def main():
     matches=[found[n] for n in range(1,227)]; qs=[]; ans=[]
     for i,m in enumerate(matches):
         n=int(m.group("n")); end=matches[i+1].start() if i+1<len(matches) else len(full); raw=clean(full[m.start():end])
-        am=re.search(r"(?m)^\\s*Answer\\s*:",raw); cm=re.search(r"(?m)^\\s*Correct Answers?\\s*:",raw)
+        am=re.search(r"(?m)^\s*Answer\s*:",raw); cm=re.search(r"(?m)^\s*Correct Answers?\s*:",raw)
         cut=am.start() if am else cm.start() if cm else len(raw)
         qp=raw[:cut].strip(); ap=raw[am.end():].strip() if am else raw[cm.start():].strip() if cm else ""
-        qp=re.sub(rf"^Q{n}\\.\\s*","",qp,count=1)
-        opts=[{"id":x.group(1),"text":x.group(2).strip()} for x in re.finditer(r"(?m)^\\s*([A-H])\\.\\s+(.+?)\\s*$",qp)]
+        qp=re.sub(rf"^Q{n}\.\s*","",qp,count=1)
+        opts=[{"id":x.group(1),"text":x.group(2).strip()} for x in re.finditer(r"(?m)^\s*([A-H])\.\s+(.+?)\s*$",qp)]
         typ=classify(qp,opts); p1=max(1,bisect.bisect_right(starts,m.start())); p2=max(1,bisect.bisect_right(starts,max(m.start(),end-1)))
-        visual=bool(re.search(r"\\b(exhibit|following code|following request|following table|following image|following command|diagram)\\b",qp,re.I)) or (not ap and not opts)
+        visual=bool(re.search(r"\b(exhibit|following code|following request|following table|following image|following command|diagram)\b",qp,re.I)) or (not ap and not opts)
         review=visual or typ=="structured_response"
         qs.append({"id":f"Q{n}","number":n,"type":typ,"prompt":qp,"options":opts,"source":{"pdf":a.pdf.name,"page_start":p1,"page_end":p2},"review_required":review})
-        ex=re.search(r"(?is)\\bExplanation\\s*:?(.*)$",ap)
+        ex=re.search(r"(?is)\bExplanation\s*:?(.*)$",ap)
         ans.append({"id":f"Q{n}","number":n,"answer_text":ap,"explanation":ex.group(1).strip() if ex else "","source":{"pdf":a.pdf.name,"page_start":p1,"page_end":p2},"verified":bool(ap)})
     render_visuals(doc,qs,a.out)
     (a.out/"questions.json").write_text(json.dumps({"schema_version":1,"source_pdf":a.pdf.name,"total_questions":len(qs),"questions":qs},ensure_ascii=False,indent=2),encoding="utf8")
