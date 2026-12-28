@@ -1,41 +1,38 @@
-# AI-103 Quizmaker — Python + Streamlit
+# AI-103 Quizmaker (Python + Streamlit)
 
-A local Python quiz application. Node.js and npm are not required.
+A local practice exam app built with Python and Streamlit. Node.js is not required.
 
-## Windows CMD setup
-
-Install Python 3.10+ first. Clone this repository, then:
+## Setup on Windows
 
 ```cmd
-cd /d D:\quizmaker
 py -3.10 -m venv .venv
-.venv\Scripts\activate
+.venv\\Scripts\\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Place the source PDF in the project root as `AI-103.pdf`. Generate the separate question and answer banks:
+## Question data
+
+Download `ai103-question-data.zip` from the repository's Releases or the supplied conversation attachment and extract it into the repository root, preserving the `data/` folder. The data archive contains the two JSON banks, extraction report and visual question images.
+
+To rebuild from the source PDF, place `AI-103.pdf` in the project root and run:
 
 ```cmd
 python scripts/extract_pdf.py AI-103.pdf --out data
 ```
 
-Run the app:
+## Run
 
 ```cmd
 streamlit run app.py
 ```
 
-Open http://localhost:8501.
+Open `http://localhost:8501`.
 
-## Question selection
+## Features and notes
 
-Enter a **Start question** and **End question**. The range is inclusive: start 20 and end 30 selects Q20 through Q30. Then select the number of questions to attempt and optionally shuffle the order.
-
-## Data files
-
-- `data/questions.json`: question prompts, options, types, PDF page references and review flags.
-- `data/answers.json`: extracted answer text and explanations.
-- `data/extraction-report.json`: extraction counts and manual-review list.
-
-Single-choice and multi-select questions with extractable answer keys are automatically graded. Other formats are captured for review when the PDF does not provide a reliable machine-readable grading key. Questions flagged for exhibits or visual details should be checked against the source PDF.
+- Inclusive question range: Start Q20, End Q30 includes Q20 through Q30.
+- Q6 has a dedicated drag-and-drop matcher. Tools can be reused in multiple target boxes.
+- Visual question snapshots are shown with the question. The extractor crops each question before its `Answer:` section where detected.
+- Some visual/code/exhibit questions still require manual review because their answer formats cannot be reliably auto-graded from extracted text.
+- Verify visual crops before using them for a live practice exam.
