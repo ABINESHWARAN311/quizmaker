@@ -27,8 +27,8 @@ Q6_KEY=["Grounding with Bing Search","Code interpreter","File search"]
 def answer_key(qid):
     if qid=="Q6": return Q6_KEY
     raw=answer_map.get(qid,{}).get("answer_text","")
-    m=re.search(r"(?:Correct Answers?|Answer)\\s*:\\s*([A-H](?:\\s*(?:,|and)\\s*[A-H])*)",raw,re.I)
-    if not m: m=re.search(r"^\\s*([A-H](?:\\s*(?:,|and)\\s*[A-H])*)\\.",raw,re.M)
+    m=re.search(r"(?:Correct Answers?|Answer)\s*:\s*([A-H](?:\s*(?:,|and)\s*[A-H])*)",raw,re.I)
+    if not m: m=re.search(r"^\s*([A-H](?:\s*(?:,|and)\s*[A-H])*)\.",raw,re.M)
     return re.sub(r"[^A-H]","",m.group(1).upper()) if m else None
 
 def start_test(start,end,count,shuffle):
