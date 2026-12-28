@@ -12,8 +12,8 @@ qs,answers=load()
 st.set_page_config(page_title='AI-103 Quizmaker',page_icon='🧠',layout='wide')
 TYPES={'single_choice':'Single choice','multi_select':'Multiple select','matching':'Matching','yes_no_matrix':'Yes / No matrix','code_completion':'Code completion','dropdown_or_multi_part':'Dropdown / multi-part','sequence_order':'Sequence / ordering','structured_response':'Structured response / exhibit'}
 def key_for(s):
-    m=re.search(r'(?:Correct Answers?|Answer)\\s*:\\s*([A-H](?:\\s*(?:,|and)\\s*[A-H])*)',s or '',re.I)
-    if not m: m=re.search(r'^\\s*([A-H](?:\\s*(?:,|and)\\s*[A-H])*)\\.',s or '',re.M)
+    m=re.search(r'(?:Correct Answers?|Answer)\s*:\s*([A-H](?:\s*(?:,|and)\s*[A-H])*)',s or '',re.I)
+    if not m: m=re.search(r'^\s*([A-H](?:\s*(?:,|and)\s*[A-H])*)\.',s or '',re.M)
     return re.sub('[^A-H]','',m.group(1).upper()) if m else None
 def begin(start,end,count,shuffle):
     pool=[q for q in qs if start<=q['number']<=end]
