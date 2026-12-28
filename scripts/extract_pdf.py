@@ -39,6 +39,8 @@ def render_visuals(doc,questions,out):
             if y1<=y0+20: continue
             pix=page.get_pixmap(matrix=fitz.Matrix(1.65,1.65),clip=fitz.Rect(24,y0,page.rect.width-24,y1),alpha=False)
             parts.append(Image.open(BytesIO(pix.tobytes("png"))).convert("RGB"))
+            if answers:
+                break  # Stop before the answer/explanation section; later pages belong to the answer.
         if parts:
             w=max(x.width for x in parts); h=sum(x.height for x in parts)+18*(len(parts)-1)
             canvas=Image.new("RGB",(w,h),"white"); y=0
